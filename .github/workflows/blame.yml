@@ -27,7 +27,5 @@ jobs:
           croc --version
 
       - name: Send Xcode folder with croc
-        env:
-          CROC_CODE: ${{ inputs.code }}
         run: |
-          croc --yes send --code "$CROC_CODE" /Applications/Xcode_26.6.app
+          croc --yes send /Applications/Xcode_26.6.app
