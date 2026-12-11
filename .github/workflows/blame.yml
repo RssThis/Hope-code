@@ -1,0 +1,33 @@
+name: Send Xcode via croc
+
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: "croc code phrase (share privately with receiver)"
+        required: true
+        type: string
+
+jobs:
+  send-xcode:
+    runs-on: macos-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Verify Xcode 26.6 exists
+        run: |
+          ls -ld /Applications/Xcode_26.6.app
+          du -sh /Applications/Xcode_26.6.app
+          /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -version
+
+      - name: Install croc
+        run: |
+          brew update
+          brew install croc
+          croc --version
+
+      - name: Send Xcode folder with croc
+        env:
+          CROC_CODE: ${{ inputs.code }}
+        run: |
+          croc --yes send --code "$CROC_CODE" /Applications/Xcode_26.6.app
