@@ -14,20 +14,53 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      - name: Verify Xcode 26.6 exists
+      - name: Check Xcode and disk space
         run: |
+          set -euxo pipefail
           ls -ld /Applications/Xcode_26.6.app
           du -sh /Applications/Xcode_26.6.app
+          df -h /
           /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -version
+
+      - name: Copy Xcode into user directory
+        run: |
+          set -euxo pipefail
+          STAGE="$HOME/xcode-transfer"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+
+          # ditto preserves symlinks, permissions, and extended attributes
+          ditto /Applications/Xcode_26.6.app "$STAGE/Xcode_26.6.app"
+
+          # Make sure the runner user owns and can read everything
+          chown -R "$(id -u):$(id -g)" "$STAGE/Xcode_26.6.app"
+          chmod -R u+rwX "$STAGE/Xcode_26.6.app"
+
+          du -sh "$STAGE/Xcode_26.6.app"
+          find "$STAGE/Xcode_26.6.app" -maxdepth 1 -ls | head
+
+      - name: Create a single archive
+        run: |
+          set -euxo pipefail
+          STAGE="$HOME/xcode-transfer"
+          ARCHIVE="$HOME/Xcode_26.6.tar"
+
+          # Uncompressed tar avoids double-compression; croc compresses during transfer
+          tar -C "$STAGE" -cf "$ARCHIVE" Xcode_26.6.app
+
+          ls -lh "$ARCHIVE"
+          test -s "$ARCHIVE"
 
       - name: Install croc
         run: |
-          brew update
           brew install croc
           croc --version
 
-      - name: Send Xcode folder with croc
+      - name: Send archive with croc
         env:
           CROC_CODE: ${{ inputs.code }}
         run: |
-          croc --yes send /Applications/Xcode_26.6.app
+          set -euxo pipefail
+          ARCHIVE="$HOME/Xcode_26.6.tar"
+          test -s "$ARCHIVE"
+          croc --yes send "$ARCHIVE"
