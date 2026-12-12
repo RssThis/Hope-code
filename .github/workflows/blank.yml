@@ -4,13 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       code:
-        description: "croc code phrase (share privately with receiver)"
         required: true
         type: string
 
 jobs:
   send-xcode:
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 360
 
     steps:
@@ -26,8 +25,11 @@ jobs:
           brew install croc
           croc --version
 
+      - name: Compress it as file
+        run: | 
+          tar -cvzf Xcode_26.6.tar.gz /Applications/Xcode_26.6.app
+          du -sh Xcode_26.6.tar.gz
+
       - name: Send Xcode folder with croc
-        env:
-          CROC_CODE: ${{ inputs.code }}
         run: |
-          croc --yes send --code "$CROC_CODE" /Applications/Xcode_26.6.app
+          croc --yes send Xcode_26.6.tar.gz
